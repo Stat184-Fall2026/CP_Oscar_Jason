@@ -1,57 +1,93 @@
 ---
-title: "Your Title"
+title: "Exploring the Nutritional Composition of Foundation Foods"
 subtitle: "A Work-in-Progress Presentation"
 authors:
-  - "Author 1"
-  - "Author 2"
-  - "Author 3"
+  - "Jason Li"
+  - "Oscar Arroyo-Mejia"
 format: 
   revealjs:
     embed-resources: true
     theme: simple
     transition: fade
+    smaller: true
 ---
 
-<!-- You can customize the revealjs options. I've attempted to highlight some of the keywords to help you. Check out the Reveal JS Quarto guide for more details, options, and examples: https://quarto.org/docs/presentations/revealjs/ Delete this comment when you're finished with it. -->
+```{r}
+#| include: false
 
+library(tidyverse)
+library(knitr)
+
+protein_data <- read_csv("../foodata/protein_data.csv",
+                         show_col_types = FALSE)
+```
 ## Context
 
-Provide some information about your context and data here.
+Our data comes from the USDA FoodData Central Foundation Foods dataset, which contains nutritional information about various foods and food categories.
 
-## An Insight
+Our goal is to explore how protein concentration and protein efficiency differ across individual foods and food categories.
 
-Give an insight your group has developed about the data and context as a result of your work.
+**Protein Concentration**
 
-Here is an example of a plot on the slide.
+$$
+\frac{\text{Protein (g)}}{\text{Food Weight (g)}} \times 100
+$$
+
+Grams of protein per 100 grams of food.
+
+**Protein Efficiency**
+
+$$
+\frac{\text{Protein (g)}}{\text{Caloric Content (kcal)}} \times 100
+$$
+
+Grams of protein per 100 calories.
+
+## Insight
+
+Does a higher protein concentration necessarily result in higher protein efficiency?
+
 ```{r}
-#| label: fig-test
-#| fig-cap: "Example Plot"
-#| fig-alt: !expr get_alt_text(get_last_plot())
+#| label: tbl-food-comparison
+#| tbl-cap: "Protein concentration and efficiency of selected foods"
+#| echo: false
 
-library(ggplot2)
-data(diamonds)
-ggplot(
-  data = diamonds,
-  mapping = aes(x = clarity, y = price)
-) +
-  geom_boxplot() +
-  labs(
-    x = "Clarity",
-    y = "Price (USD)",
-    alt = "Side-by-side box plots of diamond price by clarity classification."
-  ) +
-  theme_bw()
-
+protein_data |>
+  filter(fdc_id %in% c(2684444, 323294, 323793, 321358, 323505)) |>
+  mutate(food_name = case_when(
+    fdc_id == 2684444 ~ "Atlantic cod",
+    fdc_id == 323294 ~ "Roasted almonds",
+    fdc_id == 323793 ~ "Dried egg whites",
+    fdc_id == 321358 ~ "Hummus",
+    fdc_id == 323505 ~ "Kale"
+  )) |>
+  arrange(desc(protein_per_100_calories)) |>
+  select(
+    Food = food_name,
+    `Protein Concentration (g/100 g)` = protein_g,
+    `Calories (kcal/100 g)` = calories_kcal,
+    `Protein Efficiency (g/100 kcal)` = protein_per_100_calories
+  ) |>
+  kable(digits = 2)
 ```
 
-## Additional Insight
-
-You may have additional insights but don't go crazy. Remember you only have ~5 minutes.
+- Almonds have a higher protein concentration than Atlantic cod.
+- Atlantic cod has nearly eight times the protein efficiency of almonds.
+- Higher protein concentration does not necessarily mean higher protein efficiency.
 
 ## Current Challenge
 
-Describe a current challenge you're wrestling with and would like to hear some ideas from your peers about how to tackle.
+Our main challenge is that our current data does not distinguish between raw, cooked, and dried foods as separate preparation groups. Differences in preparation may influence protein concentration and efficiency, potentially affecting our comparisons.
+
+- Information was combined from five different CSV files.
+- Excluded 51 foods due to incomplete or invalid measurements.
+
+An additional challenge has been combining multiple datasets and handling incomplete nutritional measurements.
 
 ## References
 
-This is where you can put reference information for where you got your data. You do not need to spend any of your presentation time on this slide. If you cited any other published work in your presentation, include those references here as well.
+United States Department of Agriculture (USDA).
+
+*FoodData Central: Foundation Foods, October 2026 v2.*
+
+https://fdc.nal.usda.gov/download-datasets/

@@ -1,0 +1,63 @@
+---
+title: "An Exploratory Analysis of Protein and Fat Content in Foundation Foods"
+author:
+  - Jason Li
+  - Oscar Arroyo-Mejia
+format:
+  pdf:
+    geometry: margin=1in
+execute:
+  echo: false
+---
+
+# Introduction
+
+
+
+# Data Provenance
+
+
+
+# FAIR and CARE Principles
+
+
+
+# Case Attributes and Data Wrangling
+
+
+
+# Exploratory Data Analysis
+
+
+
+## Protein Concentration and Efficiency
+
+
+
+## Fat Content and Daily Reference Values
+
+
+
+## Relationship Between Protein and Fat
+
+
+
+# Discussion
+
+
+
+# Author Contributions
+
+
+
+# References
+
+
+
+# GenAI Disclosure
+
+
+
+# Code Appendix
+
+
