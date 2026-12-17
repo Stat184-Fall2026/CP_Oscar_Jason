@@ -1,0 +1,560 @@
+---
+title: "An Exploratory Analysis of Protein and Fat Content in Foundation Foods"
+author:
+  - Jason Li
+  - Oscar Arroyo-Mejia
+format: pdf
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+# style guide: tidyverse
+# lead author:
+# reviewer:
+
+library(tidyverse)
+library(knitr)
+
+protein_data <- read_csv("foodata/protein_data.csv")
+```
+
+# Introduction
+Depending on the food's nutrient density, the protein can vary dramatically. Generally, meats and fish (eg. cod) are more protein dense. Some of the researched foods
+had more calories and fat compared to protein, even "healthy" ones. We chose this because we were interested in protein and how concentrated and how efficient it is 
+(compared with fat) with many different types of food. We used 100 grams of food as an easy anchor, and we measured the protein concentration per 100 grams, and how
+depending on what kind of food you consume, the protein efficiency and how much fat it contributes to the daily value limit. By using this, we use what is the best 
+possible protein(s) for different kinds of individuals based on what they input such as dietary needs. By including everyone instead of having a universal take on what
+foods are best, we include everyone but including things such as dietary need. 
+
+# Data Provenance
+
+We obtained this from the USDA database. We used the "Foundation Foods" dataset. This document has nutritional measurements and information such as fat of many different kinds of foods. Every unique case has each of the foods with respect to the case- it has an ID number. There are calories, fat, and food category classifications.
+
+The USDA collects nutritional information from food samples obtained from various sources. Foundation Foods primarily focuses on commodity foods and minimally processed foods. Nutritional information is obtained through laboratory analyses and other documented methods. Additional information regarding sample acquisition, analytical methods, and food descriptions is provided within the original data files.
+
+The dates and locations of data collection vary between food samples. These details are documented where available through the accompanying acquisition and sample information.
+
+The original purpose of collecting these data was to provide publicly accessible and scientifically supported information about the nutritional composition of foods. This information can be used by researchers, individuals, and organizations interested in food composition and nutrition.
+
+We obtained the original data in CSV format from the USDA FoodData Central downloadable datasets page (USDA, n.d.).
+
+# FAIR and CARE Principles
+
+We used FAIR for out dataset- the letters stand for: Findable, Accessible, Interoperable, and Reusable. 
+
+F - Findable
+On the website, we found the data, and we used the ID to find the exact food. 
+A - Accessible
+Anyone can open the files, like .md, .csv, .pdf on any computer so anyone with a computer can access this, and doesn't have to be logged in. 
+I - Interoperable
+Using CSV files, the nutritional units, and ID numbers, we can use this info from all the files and combine them. We use this combined data to analyze this. We import
+it into digital programming languages like RStudio (or R).
+R - This information is public and it was published by the USDA, so anyone can reuse it from years on end, but with better technology and more descriptive things as a result, this information may be bleak, but at least it's there. 
+
+We also used CARE. Each letter stands for: collective benefit, authority to control, responsibility, and ethics.
+
+Everything we researched is public, so anyone can explore this and make a project. So there is no authority to control because it's free- no payment, and anyone can click the link and find the data, and it benefits everyone because we can use this data to see what may be best for one to eat. 
+
+For responsibility and ethics, we know it came from the USDA. This dataset is to simply compare calories, fat, and nutritional weight, not to determine how much one should be consuming, whether or not an item is "healthy". We made this because we were interested in seeing the comparison, not for health or medical reasons!
+
+# Case Attributes and Data Wrangling
+
+The original Foundation Foods data were provided across several CSV files containing food descriptions, food categories, nutritional measurements, and additional descriptive information.
+
+The files were combined using their corresponding identification numbers. We selected the nutritional measurements relevant to our analysis and reorganized the data so that each observation represents an individual food.
+
+## Original Case Attributes
+
+We used many case attributes in our analysis, and this is what we have:
+
+- ID Number.
+- Food name + category.
+- Descriptions.
+- Protein.
+- Calorie.
+- Total fat.
+- Saturated fat.
+- Trans fat.
+- Monounsaturated fat.
+- Polyunsaturated fat.
+
+This is in comparison with 100 grams of food. Protein and fat are measuere in grams, while energy is expressed in calories.
+
+## Derived Case Attributes
+
+For our analysis, there were some case attributes that we needed to calculate ourselves using the original nutritional measurements.
+
+The original dataset provided us with the protein content per 100 grams of food, which we used as our measurement of protein concentration. However, this does not take into consideration how many calories come with consuming that amount of protein. To account for this, we calculated protein efficiency using:
+
+$$
+\text{Protein Efficiency} =
+\frac{\text{Protein (g)}}{\text{Calories (kcal)}} \times 100
+$$
+
+Another thing we wanted to take into consideration was how much fat comes with consuming different sources of protein. We used the FDA Daily Values of 78 grams for total fat and 20 grams for saturated fat to calculate the following:
+
+$$
+\text{Total Fat DV (\%)} =
+\frac{\text{Total Fat (g)}}{78} \times 100
+$$
+
+$$
+\text{Saturated Fat DV (\%)} =
+\frac{\text{Saturated Fat (g)}}{20} \times 100
+$$
+
+We initially wanted to look further into the different types of fat, including unsaturated and trans fat. However, since they do not have their own established Daily Values, we decided that total and saturated fat would be more useful for our comparisons.
+
+We still included these measurements in our cleaned dataset, with unsaturated fat being calculated by adding the monounsaturated and polyunsaturated fat measurements when both were available.
+
+We also wanted to account for how foods were prepared, so we used the available food descriptions to create an additional case attribute for food preparation.
+
+When cleaning the data, we removed observations that had missing or invalid protein and calorie measurements. We decided to keep observations with missing fat measurements since they could still be useful when comparing protein concentration and efficiency. Replacing these missing values with zero would also give us a misleading representation of the food's nutritional content.
+
+After cleaning the data, we were left with 373 observations and 19 case attributes.
+
+# Exploratory Data Analysis
+
+Our analysis focuses on three primary factors when comparing protein sources: protein concentration, protein efficiency, and fat content.
+
+Protein concentration allows us to compare the amount of protein provided by an equal weight of different foods. Protein efficiency allows us to examine how much protein is provided relative to calorie content. Fat measurements provide additional information about the nutritional differences between these protein sources.
+
+## Protein Concentration and Efficiency
+
+Although protein concentration and protein efficiency both describe the amount of protein provided by foods, they measure different characteristics.
+
+A food that contains a large amount of protein per 100 grams does not necessarily provide a large amount of protein relative to its calorie content.
+
+To examine these differences, @tbl-protein-ranking compares the foods with the highest protein concentration and the foods with the highest protein efficiency in our dataset.
+
+```{r}
+#| label: tbl-protein-ranking
+#| tbl-cap: "Foods with the highest protein concentration and protein efficiency."
+# lead author: Oscar Arroyo-Mejia
+# reviewer: Jason Li
+
+highest_concentration <- protein_data |>
+  arrange(desc(protein_g)) |>
+  slice_head(n = 5) |>
+  mutate(ranking = "Concentration")
+
+highest_efficiency <- protein_data |>
+  arrange(desc(protein_per_100_calories)) |>
+  slice_head(n = 5) |>
+  mutate(ranking = "Efficiency")
+
+protein_ranking <- bind_rows(
+  highest_concentration,
+  highest_efficiency
+) |>
+  select(
+    Ranking = ranking,
+    Food = food_name,
+    `Protein (g/100 g)` = protein_g,
+    `Protein (g/100 kcal)` = protein_per_100_calories
+  )
+
+kable(
+  protein_ranking,
+  digits = 2,
+  align = c("l", "l", "r", "r")
+)
+```
+
+The foods with the highest protein concentration differ considerably from those with the highest protein efficiency.
+
+Dried egg whites contain the highest protein concentration in our dataset, providing approximately 79.90 grams of protein per 100 grams of food. Other foods with high protein concentrations include defatted soy flour, dried whole eggs, cooked bacon, and full-fat soy flour.
+
+However, the foods with the highest protein efficiency are primarily fish products. Atlantic cod provides approximately 24.35 grams of protein per 100 calories, followed closely by tuna, mahi mahi, haddock, and halibut.
+
+These results demonstrate that the most concentrated protein sources are not necessarily the most calorie-efficient sources.
+
+Food preparation is also relevant to these comparisons. For example, dried foods may contain more protein per 100 grams because they contain less water than comparable foods in other preparation states.
+
+While the preceding table identifies individual foods with particularly high measurements, @fig-protein-distribution examines the distribution of protein efficiency within different food categories.
+
+```{r}
+#| label: fig-protein-distribution
+#| fig-cap: "Distribution of protein efficiency across food categories."
+#| fig-alt: "Horizontal boxplots showing protein efficiency distributions for food categories containing at least five observations."
+#| fig-width: 9
+#| fig-height: 6
+# lead author: Jason Li
+# reviewer: Oscar Arroyo-Mejia
+
+protein_distribution <- protein_data |>
+  group_by(category) |>
+  filter(n() >= 5) |>
+  ungroup() |>
+  mutate(
+    category = fct_reorder(
+      category,
+      protein_per_100_calories,
+      .fun = median
+    )
+  )
+
+ggplot(
+  protein_distribution,
+  aes(
+    x = protein_per_100_calories,
+    y = category
+  )
+) +
+  geom_boxplot(
+    fill = "steelblue",
+    alpha = 0.7
+  ) +
+  labs(
+    title = "Protein Efficiency Across Food Categories",
+    subtitle = "Categories containing at least five observations",
+    x = "Grams of protein per 100 calories",
+    y = NULL
+  ) +
+  theme_minimal() +
+  theme(
+    panel.grid.major.y = element_blank()
+  )
+```
+
+The distributions provide additional information beyond the individual rankings presented in the previous table.
+
+Finfish and shellfish products have a particularly high median protein efficiency of approximately 22.09 grams of protein per 100 calories. Beef and poultry products also have relatively high median protein efficiency.
+
+Nut and seed products, despite containing considerable amounts of protein relative to their weight, have a substantially lower median protein efficiency of approximately 3.09 grams per 100 calories.
+
+This difference illustrates how calorie content can affect comparisons between protein sources.
+
+The variation within food categories also demonstrates that individual foods should not necessarily be treated as nutritionally equivalent simply because they belong to the same category.
+
+Categories containing fewer than five observations were excluded from this visualization to avoid making distributional comparisons using very small numbers of foods. These foods remain part of the cleaned dataset.
+
+## Fat Content and Daily Reference Values
+
+Although the previous comparisons give us a better understanding of which foods provide more protein, they do not necessarily tell us how much fat comes with obtaining that protein.
+
+One issue we ran into when preparing the data was that not every food had measurements for each type of fat. All 373 foods had total fat measurements, but only 128 had complete measurements for the different types of fat we collected. Because of this, we decided to primarily focus on total fat while also comparing saturated fat where the measurements were available.
+
+For @tbl-fat-comparison, we selected foods that had between 15 and 30 grams of protein per 100 grams. We then selected up to two foods with the highest protein concentration from each of six food categories.
+
+The reason we wanted to compare foods within a similar range of protein concentration was to see how much their fat content and protein efficiency could differ despite providing relatively similar amounts of protein.
+
+```{r}
+#| label: tbl-fat-comparison
+#| tbl-cap: "Comparison of protein measurements and fat Daily Values across selected protein sources. NR indicates a measurement was not reported."
+# lead author: Oscar Arroyo-Mejia
+# reviewer: Jason Li
+
+selected_foods <- protein_data |>
+  filter(
+    protein_g >= 15,
+    protein_g <= 30
+  ) |>
+  group_by(category) |>
+  arrange(desc(protein_g)) |>
+  slice_head(n = 2) |>
+  ungroup() |>
+  filter(
+    category %in% c(
+      "Beef Products",
+      "Poultry Products",
+      "Finfish and Shellfish Products",
+      "Legumes and Legume Products",
+      "Nut and Seed Products",
+      "Dairy and Egg Products"
+    )
+  ) |>
+  arrange(desc(protein_g)) |>
+  select(
+    Food = food_name,
+    `g/100 g` = protein_g,
+    `g/100 kcal` = protein_per_100_calories,
+    `Total (%)` = total_fat_dv,
+    `Saturated (%)` = saturated_fat_dv
+  ) |>
+  mutate(
+    across(
+      where(is.numeric),
+      ~ if_else(is.na(.x), "NR", sprintf("%.2f", .x))
+    )
+  )
+
+kable(
+  selected_foods,
+  align = c("l", "r", "r", "r", "r"),
+  booktabs = TRUE,
+  longtable = FALSE
+) |>
+  kableExtra::add_header_above(
+    c(
+      " " = 1,
+      "Protein" = 2,
+      "Fat Daily Values" = 2
+    )
+  ) |>
+  kableExtra::column_spec(1, width = "7cm") |>
+  kableExtra::kable_styling(
+    latex_options = c(
+      "striped",
+      "scale_down",
+      "hold_position"
+    ),
+    font_size = 9
+  )
+```
+
+One thing that stands out to us in Table 2 is the difference between pumpkin seeds and tuna. Pumpkin seeds provide 29.91 grams of protein per 100 grams, while tuna provides 24.70 grams. Although pumpkin seeds provide about 5.21 more grams of protein, they contribute 51.32% toward the total fat Daily Value compared to only 0.50% for tuna.
+
+This becomes even more interesting when looking at their protein efficiency. Tuna provides 24.25 grams of protein per 100 calories, while pumpkin seeds only provide 5.39 grams. Depending on what someone is looking for in their source of protein, the additional 5.21 grams of protein may not be worth the additional fat and calories.
+
+Another comparison that stands out is beef tenderloin and Swiss cheese. Both provide around 27 grams of protein per 100 grams, yet Swiss cheese contributes considerably more toward both the total and saturated fat Daily Values.
+
+These comparisons help show why we wanted to look at more than just protein concentration. Foods that provide similar amounts of protein can have very different nutritional characteristics.
+
+One thing to keep in mind when looking at this table is that NR represents a measurement that was not reported, rather than a food containing none of that type of fat.
+
+## Relationship Between Protein and Fat
+
+After looking at some individual food comparisons, we wanted to see if we could find a similar pattern throughout the entire dataset.
+
+For @fig-protein-fat, we separated the foods into three groups based on their protein efficiency. Within each group, we compared protein concentration and the percentage of the total fat Daily Value.
+
+We wanted to separate the foods this way to make it easier to see how the relationship between protein concentration and fat content differs depending on the protein efficiency of the food.
+
+
+```{r}
+#| label: fig-protein-fat
+#| fig-cap: "Protein and fat trade-offs across different protein efficiency ranges."
+#| fig-alt: "Three scatterplots comparing protein concentration and total fat Daily Value across different protein efficiency ranges."
+#| fig-width: 9
+#| fig-height: 4.5
+# lead author: Jason Li
+# reviewer: Oscar Arroyo-Mejia
+
+protein_comparison <- protein_data |>
+  mutate(
+    efficiency_group = cut(
+      protein_per_100_calories,
+      breaks = c(0, 10, 20, Inf),
+      include.lowest = TRUE,
+      labels = c("0-10", "10-20", "Above 20")
+    )
+  )
+
+ggplot(
+  protein_comparison,
+  aes(
+    x = total_fat_dv,
+    y = protein_g
+  )
+) +
+  geom_point(
+    color = "steelblue",
+    size = 2.5,
+    alpha = 0.7
+  ) +
+  facet_wrap(~ efficiency_group, ncol = 3) +
+  labs(
+    title = "Protein and Fat Trade-offs",
+    subtitle = "Grouped by grams of protein per 100 calories",
+    x = "Total Fat Daily Value (%)",
+    y = "Protein Concentration (g/100 g)"
+  ) +
+  theme_minimal(base_size = 12)
+```
+From Figure 2, we can see that the foods within the lowest protein efficiency group have a much larger range of fat content compared to the other two groups. Some of these foods contribute very little toward the total fat Daily Value, while others contribute more than 100%.
+
+What stands out to us is how much smaller this range becomes as protein efficiency increases. In the highest protein efficiency group, the observations are concentrated toward the left side of the graph, meaning they contribute relatively little toward the total fat Daily Value.
+
+Another interesting thing is that some of the foods within this group still have relatively high protein concentrations despite their low fat content. This shows that obtaining more protein does not necessarily have to come with consuming more fat.
+
+However, some of this pattern is expected because fat contributes to the calorie content of food, which is something we use when calculating protein efficiency.
+
+To us, this is why comparing all three measurements is important. Someone looking for a source of protein may come to a different conclusion about which food is more suitable depending on which of these measurements they consider more important.
+
+
+# Discussion
+
+Throughout our analysis, one of the things we found most interesting was how different the results were when comparing protein concentration and protein efficiency. The foods that provided the most protein per 100 grams were not necessarily the ones that provided the most protein per 100 calories.
+
+An example of this can be seen when comparing nuts and seeds to fish. Although nuts and seeds can provide relatively large amounts of protein per 100 grams, fish generally had a much higher protein efficiency.
+
+Another thing we found interesting was how much the fat content could differ between foods that provided similar amounts of protein. The comparisons in Table 2 helped us understand how much additional fat someone might consume when choosing one protein source over another, even if the difference in protein concentration is relatively small.
+
+Figure 2 also helped us see that foods with higher protein efficiency generally had a much smaller range of total fat content. However, we would not take this to mean that foods with more fat are necessarily worse sources of protein, since different individuals may have different nutritional preferences.
+
+There were also some limitations to our analysis that we would want to take into consideration before making stronger conclusions.
+
+One limitation was the number of missing measurements for the different types of fat. Although we were able to compare total fat across all the foods in our cleaned dataset, we were not able to do the same for saturated fat.
+
+Another limitation was how the foods were prepared. Some foods were raw, while others were cooked, dried, or processed. These differences could affect the nutritional measurements, especially when comparing foods based on their weight.
+
+Although using 100 grams of food made our comparisons more consistent, this may not represent how much of each food someone would normally consume. For example, someone may consume 100 grams of chicken in a meal but considerably less than 100 grams of dried egg whites.
+
+The number of observations also differs between food categories, so the foods included in each category may not represent all foods that belong to that category.
+
+If we were to continue this analysis, we would want to look further into how different preparation methods affect nutritional content and make comparisons using more realistic serving sizes. We would also be interested in looking at other nutritional measurements, such as sodium and fiber, as well as the quality of the protein being consumed.
+
+Overall, we believe that looking at protein concentration, protein efficiency, and fat content together provides a better understanding of the different options available to someone looking for a source of protein. Rather than having a universal answer as to which food is best, someone can use these comparisons to better understand which options may be more suitable for their own nutritional preferences.
+
+
+# Author Contributions
+
+**Oscar Arroyo-Mejia**
+
+- **Data Curation:** Led the initial data wrangling and cleaning process and later updated the dataset to incorporate fat measurements and additional case attributes.
+- **Methodology:** Developed the approach for comparing protein concentration, protein efficiency, and fat content.
+- **Software:** Developed the data wrangling script and assisted with the code for the work-in-progress presentation.
+- **Visualization:** Led the development of Table 1 and Figure 1.
+- **Validation:** Reviewed Jason's analytical code and visualizations.
+- **Writing – Original Draft:** Contributed to the Case Attributes and Data Wrangling, Exploratory Data Analysis, and Discussion sections.
+- **Writing – Review & Editing:** Reviewed and revised the final report.
+
+**Jason Li**
+
+- **Data Curation:** Reviewed the initial and updated data wrangling process.
+- **Software:** Led the development of the work-in-progress presentation and created the initial Quarto report structure.
+- **Visualization:** Led the development of Table 2 and Figure 2.
+- **Validation:** Reviewed Oscar's data wrangling, analytical code, and visualizations.
+- **Writing – Original Draft:** Created the initial README and contributed to the Introduction, Data Provenance, FAIR and CARE Principles, Exploratory Data Analysis, and Discussion sections.
+- **Writing – Review & Editing:** Reviewed and revised the final report.
+
+# References
+
+Global Indigenous Data Alliance. (n.d.). *CARE principles for Indigenous data governance*. https://www.gida-global.org/careprinciples
+
+National Information Standards Organization. (n.d.). *CRediT contributor roles taxonomy*. https://credit.niso.org/
+
+United States Department of Agriculture. (n.d.). *FoodData Central: Downloadable data*. https://fdc.nal.usda.gov/download-datasets/
+
+United States Department of Agriculture. (2024). *FoodData Central Foundation Foods documentation*. https://fdc.nal.usda.gov/Foundation_Foods_Documentation/
+
+Nutrition labeling of food, 21 C.F.R. § 101.9 (2025).
+
+
+# GenAI Disclosure
+
+## GenAI Usage: Code Guidance and Understanding
+
+**Tool:** OpenAI ChatGPT
+
+**Model:** GPT-6.2 (current conversation)
+
+**Date:** December 16, 2026 (current conversation)
+
+### Prompt 1
+
+This is a piece of code- i'm not sure what is wrong with this
+
+```r
+ggplot(
+ aes(
+    x = protein_per_100_calories,
+    y = category
+ )
+```
+
+### Response 1
+
+The issue is that you're missing the data argument in your ggplot() function.
+
+In ggplot2, the general structure is:
+
+```r
+ggplot(data = your_dataset, aes(x = variable1, y = variable2))
+```
+
+Your corrected code should look something like this:
+
+```r
+ggplot(
+  data = your_dataset,
+  aes(
+    x = protein_per_100_calories,
+    y = category
+  )
+)
+```
+
+Replace your_dataset with the name of the data frame containing those two variables.
+
+One more thing: You'll also need to add a geometric layer to actually display the data. For example, if you want a scatterplot:
+
+```r
+ggplot(
+  data = your_dataset,
+  aes(
+    x = protein_per_100_calories,
+    y = category
+  )
+) +
+  geom_point()
+```
+
+If you tell me what kind of graph you're trying to create (scatterplot, bar graph, boxplot, etc.), I can help you choose the right geom_ function.
+
+## Additional Exchanges Prepared During Disclosure
+
+### Prompt 2
+
+what version of chatgpt is this, and what date is it today
+
+### Response 2
+
+You are using OpenAI ChatGPT, powered by GPT-6.2.
+Today's date is December 16, 2026.
+
+### Prompt 3
+
+im havbing a slight issue with my data wrangling in terms of sifting through for the different fats what a good way i might be able to do that just help me out with an idea
+
+### Response 3
+
+I would start by looking through the nutrient reference file to identify the unique nutrient IDs associated with each type of fat.
+
+Once you identify the relevant IDs, think about how you could use them to filter the nutrient measurements and associate them with their corresponding foods.
+
+Make sure to distinguish missing fat measurements from actual reported zero values, since missing information does not necessarily mean that the food contains none of that nutrient.
+
+Also, consider which fat measurements are directly relevant to your research objective before deciding which ones to include.
+
+
+# Code Appendix
+
+## Data Wrangling
+
+```{r}
+#| echo: false
+#| results: asis
+# lead author:
+# reviewer:
+
+cat("```r\n")
+cat(readLines("data_wrangling.R"), sep = "\n")
+cat("\n```\n")
+```
+
+## Exploratory Data Analysis Code
+
+```{r}
+#| echo: false
+#| results: asis
+# lead author:
+# reviewer:
+
+analysis_chunks <- c(
+  "tbl-protein-ranking",
+  "fig-protein-distribution",
+  "tbl-fat-comparison",
+  "fig-protein-fat"
+)
+
+for (chunk in analysis_chunks) {
+  cat("\n```r\n")
+  cat(knitr::knit_code$get(chunk), sep = "\n")
+  cat("\n```\n")
+}
+```
